@@ -6,6 +6,10 @@ Supervised detection of network attacks (DoS, DDoS, port scanning, brute force, 
 
 **▶ Live demo: [huggingface.co/spaces/hanenlouati/network-intrusion-detection](https://huggingface.co/spaces/hanenlouati/network-intrusion-detection)**: upload flows (or use a sample) and every flow is classified in your browser.
 
+**▶ REST API: FastAPI + Docker on Render**: security tools can send flows and get attack predictions as JSON ([see below](#rest-api)).
+
+![CI](https://github.com/Hanenlouati/network-intrusion-detection/actions/workflows/ci.yml/badge.svg)
+
 This repository is a **clean, reproducible rewrite** of the paper's notebooks (kept in [`notebooks/original/`](notebooks/original)), with a stricter, leak-free evaluation and a deployed model.
 
 ## Dataset
@@ -63,6 +67,33 @@ This repository is a **clean, reproducible rewrite** of the paper's notebooks (k
 <!-- PER_DAY_RESULTS -->
 *Running; results will be added here.*
 
+## REST API
+
+A **FastAPI** service wraps the ONNX model, so other tools (an IDS sensor, a SIEM, a script) can classify flows in real time. Interactive docs are at `/docs`.
+
+| Endpoint | Input | Output |
+|---|---|---|
+| `POST /predict/csv` | a flow CSV (NFStream format) | per-flow label + confidence, and a summary per class |
+| `POST /predict` | JSON `{"flows": [{feature: value, …}, …]}` | same, as JSON |
+| `GET /model` | none | feature names, classes, hold-out metrics |
+| `GET /health` | none | `{"status": "ok"}` |
+
+```bash
+curl -F "file=@web/samples/thursday_portscan_web.csv" "http://localhost:8000/predict/csv"
+# {"n_flows": 1543, "n_attacks": 195, "summary": {"BENIGN": 1348, "PortScan": 156, "Web Attack - Brute Force": 29, ...},
+#  "predictions": [{"index": 3, "label": "PortScan", "confidence": 0.998, "is_attack": true}, ...], "inference_ms": 168.0}
+```
+
+**Engineering:**
+- **Docker** image (`python:3.12-slim`, non-root user), ONNX Runtime only (no XGBoost or scikit-learn at serving time).
+- **7 automated tests** (`pytest`), including an accuracy check on held-out sample flows.
+- **GitHub Actions CI** runs the tests, builds the image and smoke-tests the container on every push.
+- **Render** blueprint (`render.yaml`) for one-click deployment on the free tier.
+
+```bash
+docker build -t nids-api . && docker run -p 8000:8000 nids-api     # or: uvicorn api.main:app --reload
+```
+
 ## Run it
 
 ```bash
@@ -77,6 +108,10 @@ cd web && python -m http.server      # demo at http://localhost:8000
 ## Project structure
 
 ```
+├── api/main.py              # FastAPI service (ONNX Runtime)
+├── tests/test_api.py        # API tests (pytest)
+├── Dockerfile, render.yaml  # container + Render deployment
+├── .github/workflows/ci.yml # CI: tests, Docker build, smoke test
 ├── src/nids/
 │   ├── data.py              # loading, cleaning, de-duplication
 │   └── models.py            # RF, XGBoost, Voting, rare-class SMOTE pipeline

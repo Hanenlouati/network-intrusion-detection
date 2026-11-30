@@ -1,0 +1,8 @@
+# Render Blueprint: deploys the API's Docker image as a free web service.
+services:
+  - type: web
+    name: network-intrusion-detection-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
