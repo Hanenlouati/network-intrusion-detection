@@ -6,7 +6,7 @@ Supervised detection of network attacks (DoS, DDoS, port scanning, brute force, 
 
 **▶ Live demo: [huggingface.co/spaces/hanenlouati/network-intrusion-detection](https://huggingface.co/spaces/hanenlouati/network-intrusion-detection)**: upload flows (or use a sample) and every flow is classified in your browser.
 
-**▶ REST API: FastAPI + Docker on Render**: security tools can send flows and get attack predictions as JSON ([see below](#rest-api)).
+**▶ REST API: [network-intrusion-detection-api.onrender.com](https://network-intrusion-detection-api.onrender.com) ([interactive docs](https://network-intrusion-detection-api.onrender.com/docs))**: FastAPI + Docker on Render; security tools send flows and get attack predictions as JSON ([see below](#rest-api)). The free instance sleeps when idle, so the first request can take about a minute.
 
 ![CI](https://github.com/Hanenlouati/network-intrusion-detection/actions/workflows/ci.yml/badge.svg)
 
@@ -97,7 +97,7 @@ A **FastAPI** service wraps the ONNX model, so other tools (an IDS sensor, a SIE
 | `GET /health` | none | `{"status": "ok"}` |
 
 ```bash
-curl -F "file=@web/samples/thursday_portscan_web.csv" "http://localhost:8000/predict/csv"
+curl -F "file=@web/samples/thursday_portscan_web.csv" "https://network-intrusion-detection-api.onrender.com/predict/csv"
 # {"n_flows": 1543, "n_attacks": 195, "summary": {"BENIGN": 1348, "PortScan": 156, "Web Attack - Brute Force": 29, ...},
 #  "predictions": [{"index": 3, "label": "PortScan", "confidence": 0.998, "is_attack": true}, ...], "inference_ms": 168.0}
 ```
