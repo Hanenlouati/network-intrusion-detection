@@ -1,0 +1,98 @@
+{
+ "accuracy": 0.9971171171171171,
+ "macro_f1": 0.9351081132126708,
+ "weighted_f1": 0.9969484071707335,
+ "n_test": 283050,
+ "per_class": {
+  "BENIGN": {
+   "precision": 0.9974787469929028,
+   "recall": 0.9990653524435888,
+   "f1-score": 0.9982714192996999,
+   "support": 233243.0
+  },
+  "Bot": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1-score": 1.0,
+   "support": 107.0
+  },
+  "DDoS": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1-score": 1.0,
+   "support": 14681.0
+  },
+  "DoS GoldenEye": {
+   "precision": 0.9955214331413947,
+   "recall": 0.9974358974358974,
+   "f1-score": 0.9964777457572846,
+   "support": 1560.0
+  },
+  "DoS Hulk": {
+   "precision": 0.9999327844059822,
+   "recall": 0.9999663910734691,
+   "f1-score": 0.9999495874573594,
+   "support": 29754.0
+  },
+  "DoS Slowhttptest": {
+   "precision": 0.9915254237288136,
+   "recall": 0.9590163934426229,
+   "f1-score": 0.975,
+   "support": 122.0
+  },
+  "DoS slowloris": {
+   "precision": 0.9976133651551312,
+   "recall": 0.9952380952380953,
+   "f1-score": 0.9964243146603099,
+   "support": 420.0
+  },
+  "FTP-Patator": {
+   "precision": 0.9975031210986267,
+   "recall": 1.0,
+   "f1-score": 0.99875,
+   "support": 799.0
+  },
+  "Heartbleed": {
+   "precision": 0.6666666666666666,
+   "recall": 1.0,
+   "f1-score": 0.8,
+   "support": 2.0
+  },
+  "Infiltration": {
+   "precision": 0.8333333333333334,
+   "recall": 0.8333333333333334,
+   "f1-score": 0.8333333333333334,
+   "support": 6.0
+  },
+  "PortScan": {
+   "precision": 0.8454142011834319,
+   "recall": 0.662608695652174,
+   "f1-score": 0.7429314267143321,
+   "support": 1725.0
+  },
+  "SSH-Patator": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1-score": 1.0,
+   "support": 594.0
+  },
+  "Web Attack - Brute Force": {
+   "precision": 0.90625,
+   "recall": 0.9666666666666667,
+   "f1-score": 0.9354838709677419,
+   "support": 30.0
+  },
+  "Web Attack - Sql Injection": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1-score": 1.0,
+   "support": 2.0
+  },
+  "Web Attack - XSS": {
+   "precision": 1.0,
+   "recall": 0.6,
+   "f1-score": 0.75,
+   "support": 5.0
+  }
+ }
+}

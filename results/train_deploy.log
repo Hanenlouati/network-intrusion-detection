@@ -1,0 +1,26 @@
+1,415,246 unique flows, 56 features, 15 classes
+trained in 170s
+                            precision    recall  f1-score   support
+
+                    BENIGN      0.997     0.999     0.998    233243
+                       Bot      1.000     1.000     1.000       107
+                      DDoS      1.000     1.000     1.000     14681
+             DoS GoldenEye      0.996     0.997     0.996      1560
+                  DoS Hulk      1.000     1.000     1.000     29754
+          DoS Slowhttptest      0.992     0.959     0.975       122
+             DoS slowloris      0.998     0.995     0.996       420
+               FTP-Patator      0.998     1.000     0.999       799
+                Heartbleed      0.667     1.000     0.800         2
+              Infiltration      0.833     0.833     0.833         6
+                  PortScan      0.845     0.663     0.743      1725
+               SSH-Patator      1.000     1.000     1.000       594
+  Web Attack - Brute Force      0.906     0.967     0.935        30
+Web Attack - Sql Injection      1.000     1.000     1.000         2
+          Web Attack - XSS      1.000     0.600     0.750         5
+
+                  accuracy                          0.997    283050
+                 macro avg      0.949     0.934     0.935    283050
+              weighted avg      0.997     0.997     0.997    283050
+
+ONNX vs XGBoost: max prob diff 1.19e-06, same class 100.0000%
+saved models/nids_xgboost.onnx and models/metadata.json

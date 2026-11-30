@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network Intrusion Detection</title>
+<meta name="description" content="Classify network flows as benign or one of 14 attack types, in your browser.">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1c1d21; --muted: #5d6270; --border: #e2e4e9;
+    --accent: #2563eb; --benign: #16a34a; --attack: #dc2626; --warn-bg: #fff4e5; --warn-text: #7a4a00; --row: #fafbfc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121317; --card: #1c1e23; --text: #eceef2; --muted: #a0a6b2; --border: #2e3138;
+      --accent: #60a5fa; --benign: #4ade80; --attack: #f87171; --warn-bg: #3a2a10; --warn-text: #ffd18a; --row: #202228;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 12px; }
+  .warn { background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 8px 12px; font-size: .9rem; margin-bottom: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 1rem; margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .drop { display: block; border: 2px dashed var(--border); border-radius: 10px; padding: 22px 12px; text-align: center; color: var(--muted); cursor: pointer; }
+  .drop.over { border-color: var(--accent); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button { font: inherit; border: 1px solid var(--border); background: var(--row); color: var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  #status { color: var(--muted); margin-top: 10px; min-height: 1.4em; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .kpi { background: var(--row); border-radius: 10px; padding: 10px; }
+  .kpi .v { font-size: 1.5rem; font-weight: 700; }
+  .kpi .l { color: var(--muted); font-size: .85rem; }
+  .bar { display: grid; grid-template-columns: 190px 1fr 70px; align-items: center; gap: 8px; margin: 4px 0; font-size: .9rem; }
+  .bar .track { background: var(--row); border-radius: 6px; height: 14px; overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; }
+  .tbl { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+  .tag.b { color: var(--benign); border: 1px solid var(--benign); }
+  .tag.a { color: var(--attack); border: 1px solid var(--attack); }
+  .muted { color: var(--muted); font-size: .88rem; }
+  a { color: var(--accent); }
+  footer { margin-top: 24px; font-size: .85rem; color: var(--muted); }
+  code { font-size: .85em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Network Intrusion Detection</h1>
+  <p class="lead">Classifies network flows as <strong>benign</strong> or one of <strong>14 attack types</strong> (DoS, DDoS, port scan, brute force, web attacks, botnet…) with an XGBoost model trained on NFS-2023-TE. The model runs <strong>in your browser</strong>: your data is never uploaded.</p>
+  <div class="warn">Research demo. Input must be flow records in the NFStream / NFS-2023-TE CSV format.</div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. Load flows</h2>
+      <label class="drop" id="drop" tabindex="0">
+        Drop a flow CSV here, or click to choose a file
+        <input type="file" id="file" accept=".csv,text/csv" hidden>
+      </label>
+      <p class="muted" style="margin:12px 0 0">Or try a sample of real traffic from the dataset:</p>
+      <div class="btns">
+        <button data-src="samples/wednesday_dos.csv">Wednesday · DoS</button>
+        <button data-src="samples/thursday_portscan_web.csv">Thursday · port scan &amp; web attacks</button>
+        <button data-src="samples/friday_ddos_bot.csv">Friday · DDoS &amp; botnet</button>
+      </div>
+      <div id="status">Loading model…</div>
+    </section>
+
+    <section class="card">
+      <h2>2. Summary</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="kTotal">–</div><div class="l">flows analysed</div></div>
+        <div class="kpi"><div class="v" id="kAttack" style="color:var(--attack)">–</div><div class="l">flagged as attacks</div></div>
+        <div class="kpi"><div class="v" id="kAcc">–</div><div class="l">agree with file labels*</div></div>
+      </div>
+      <div id="bars" class="muted">Load a file to see the predicted traffic mix.</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>3. Detected attacks <span class="muted" id="tblNote"></span></h2>
+    <div class="tbl"><table id="tbl"><thead><tr><th>#</th><th>Source</th><th>Destination</th><th>Port</th><th>Predicted</th><th>Confidence</th><th>File label*</th></tr></thead><tbody></tbody></table></div>
+    <p class="muted">* Only if the CSV contains a <code>label</code> column (the samples do). The model never sees it.</p>
+  </section>
+
+  <footer>
+    Model: XGBoost, hold-out macro-F1 <span id="mF1">–</span> on unseen flows. Dataset: NFS-2023-TE (FlowFrontiers, derived from CIC-IDS2017).
+    Paper: H. Louati, Y. Al Mtawa, <a href="https://ieeexplore.ieee.org/document/11059683">“Enhancing Network Security: Machine Learning Meets Anomaly Detection”</a>, IEEE IWCMC 2025.
+    Code: <a href="https://github.com/Hanenlouati/network-intrusion-detection">github.com/Hanenlouati/network-intrusion-detection</a>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+ort.env.wasm.numThreads = 1;
+const $ = id => document.getElementById(id);
+let session, meta;
+
+Promise.all([fetch("metadata.json").then(r => r.json()), ort.InferenceSession.create("nids_xgboost.onnx")])
+  .then(([m, s]) => { meta = m; session = s;
+    $("mF1").textContent = m.holdout_macro_f1.toFixed(3);
+    $("status").textContent = `Model ready: ${m.features.length} features, ${m.classes.length} classes.`; })
+  .catch(e => { $("status").textContent = "Could not load the model: " + e.message; });
+
+function parse(text) {
+  const res = Papa.parse(text, { header: true, dynamicTyping: true, skipEmptyLines: true });
+  const missing = meta.features.filter(f => !res.meta.fields.includes(f));
+  if (missing.length) throw new Error(`missing columns: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? "…" : ""}`);
+  return res.data;
+}
+
+async function classify(rows) {
+  const nF = meta.features.length, batch = 20000, preds = [], confs = [];
+  for (let s = 0; s < rows.length; s += batch) {
+    const chunk = rows.slice(s, s + batch), x = new Float32Array(chunk.length * nF);
+    chunk.forEach((r, i) => meta.features.forEach((f, j) => { const v = Number(r[f]); x[i * nF + j] = Number.isFinite(v) ? v : 0; }));
+    const out = await session.run({ flows: new ort.Tensor("float32", x, [chunk.length, nF]) });
+    const prob = out[session.outputNames[1]].data, k = meta.classes.length;
+    for (let i = 0; i < chunk.length; i++) {
+      let best = 0; for (let c = 1; c < k; c++) if (prob[i * k + c] > prob[i * k + best]) best = c;
+      preds.push(meta.classes[best]); confs.push(prob[i * k + best]);
+    }
+    $("status").textContent = `Classifying… ${Math.min(s + batch, rows.length).toLocaleString()} / ${rows.length.toLocaleString()}`;
+  }
+  return { preds, confs };
+}
+
+function render(rows, preds, confs, ms) {
+  const n = rows.length, counts = {};
+  preds.forEach(p => counts[p] = (counts[p] || 0) + 1);
+  const attacks = n - (counts.BENIGN || 0);
+  const labelled = rows[0] && "label" in rows[0];
+  $("kTotal").textContent = n.toLocaleString();
+  $("kAttack").textContent = attacks.toLocaleString();
+  $("kAcc").textContent = labelled ? (100 * preds.filter((p, i) => p === rows[i].label).length / n).toFixed(1) + "%" : "n/a";
+
+  const max = Math.max(...Object.values(counts));
+  $("bars").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([c, v]) =>
+    `<div class="bar"><span>${c}</span><div class="track"><div class="fill" style="width:${100 * v / max}%;background:var(${c === "BENIGN" ? "--benign" : "--attack"})"></div></div><span>${v.toLocaleString()}</span></div>`).join("");
+
+  const tb = $("tbl").querySelector("tbody"), shown = [];
+  preds.forEach((p, i) => { if (p !== "BENIGN" && shown.length < 500) shown.push(i); });
+  tb.innerHTML = shown.map(i => { const r = rows[i];
+    const lab = labelled ? `<span class="tag ${r.label === "BENIGN" ? "b" : "a"}">${r.label}</span>` : "";
+    return `<tr><td>${i + 1}</td><td>${r.src_ip ?? ""}</td><td>${r.dst_ip ?? ""}</td><td>${r.dst_port ?? ""}</td><td><span class="tag a">${preds[i]}</span></td><td>${(100 * confs[i]).toFixed(1)}%</td><td>${lab}</td></tr>`; }).join("")
+    || `<tr><td colspan="7" class="muted">No attacks detected.</td></tr>`;
+  $("tblNote").textContent = attacks > 500 ? `(first 500 of ${attacks.toLocaleString()})` : "";
+  $("status").textContent = `Done: ${n.toLocaleString()} flows in ${(ms / 1000).toFixed(1)} s, on your device.`;
+}
+
+async function run(text) {
+  if (!session) { $("status").textContent = "Model still loading…"; return; }
+  try {
+    const t0 = performance.now(), rows = parse(text);
+    const { preds, confs } = await classify(rows);
+    render(rows, preds, confs, performance.now() - t0);
+  } catch (e) { $("status").textContent = "Error: " + e.message; }
+}
+
+$("file").addEventListener("change", e => { const f = e.target.files[0]; if (f) f.text().then(run); });
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) f.text().then(run); });
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") $("file").click(); });
+document.querySelectorAll("button[data-src]").forEach(b => b.addEventListener("click", () => {
+  $("status").textContent = "Loading sample…";
+  fetch(b.dataset.src).then(r => r.text()).then(run);
+}));
+</script>
+</body>
+</html>
