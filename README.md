@@ -64,8 +64,26 @@ This repository is a **clean, reproducible rewrite** of the paper's notebooks (k
 
 ### Per-day re-evaluation (paper setting)
 
-<!-- PER_DAY_RESULTS -->
-*Running; results will be added here.*
+Stratified 5-fold cross-validation on each attack day, after removing duplicate flows (Monday has no attacks). Binary = attack vs benign (F1 of the attack class); multi-class = macro-F1 over that day's classes.
+
+| Day (unique flows) | Task | RF | XGBoost | Voting | RF+SMOTE |
+|---|---|---|---|---|---|
+| Tue (256,027) | binary F1 | 0.999 | **0.999** | **0.999** | 0.999 |
+| | multi-class macro-F1 | 1.000 | **1.000** | **1.000** | 1.000 |
+| Wed (452,550) | binary F1 | 1.000 | 1.000 | **1.000** | 1.000 |
+| | multi-class macro-F1 | 0.979 | **0.989** | **0.989** | 0.978 |
+| Thu (227,665) | binary F1 | 0.599 | **0.670** | 0.613 | 0.599 |
+| | multi-class macro-F1 | 0.770 | **0.881** | 0.822 | 0.810 |
+| Fri (371,255) | binary F1 | 1.000 | **1.000** | **1.000** | 1.000 |
+| | multi-class macro-F1 | 0.998 | **0.998** | 0.998 | 0.997 |
+
+Accuracy is above 97.8% everywhere, so the table shows F1, which is what matters for rare attacks.
+
+**Takeaways**
+- Tuesday, Wednesday and Friday are nearly solved by every tree ensemble, as in the paper.
+- **Thursday is the real test.** Once duplicates are removed, the unique PortScan flows look like short benign connections (PortScan F1 0.67 with XGBoost), and 2,767 flows have identical features but different labels. The web attacks are detected well (Brute Force F1 0.96, SQL Injection 0.91, XSS 0.86).
+- **XGBoost is the best or tied-best model on every day**, so it is the deployed model. SMOTE on the rare classes helps Random Forest on Thursday (0.770 → 0.810) but does not beat boosting.
+- Full metrics, per-class scores and confusion matrices: [`results/cv_results.json`](results/cv_results.json).
 
 ## REST API
 
