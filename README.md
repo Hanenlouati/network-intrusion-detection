@@ -143,6 +143,16 @@ cd web && python -m http.server      # demo at http://localhost:8000
 └── paper/                   # (local only) the paper PDF
 ```
 
+## Experiment tracking (MLflow)
+
+The 32 cross-validation results (binary and multi-class × 4 days × RF / XGBoost / Voting / RF+SMOTE) and the deployment model's hold-out scores are logged in MLflow, so models and days can be filtered and compared side by side.
+
+```bash
+pip install mlflow
+python scripts/log_runs_to_mlflow.py   # imports results/cv_results.json and results/deploy_holdout.json
+mlflow ui                              # → http://localhost:5000
+```
+
 ## What changed from the original notebooks
 
 The original notebooks are kept for reference. The rewrite fixes:

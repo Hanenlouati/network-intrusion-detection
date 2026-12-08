@@ -3,3 +3,6 @@ data/
 paper/
 __pycache__/
 .DS_Store
+mlruns/
+mlartifacts/
+mlflow.db
